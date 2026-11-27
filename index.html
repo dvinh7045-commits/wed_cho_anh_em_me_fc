@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini FC – Bóng đá Web</title>
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --bg-card: #1e293b;
+    --accent: #10b981;
+    --gold: #f59e0b;
+    --text: #f8fafc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background-color: var(--bg-dark); color: var(--text); user-select: none; }
+  
+  /* Header & Ticker */
+  .ticker { background: #0284c7; color: #fff; padding: 6px; font-size: 13px; text-align: center; font-weight: bold; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: var(--bg-card); border-bottom: 1px solid #334155; }
+  .logo { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; color: #38bdf8; }
+  .currency { display: flex; gap: 15px; font-weight: bold; }
+  .currency span { background: #0f172a; padding: 5px 12px; border-radius: 20px; border: 1px solid #334155; }
+  .gp-text { color: #facc15; }
+  .fc-text { color: #38bdf8; }
+
+  /* Top Nav */
+  .top-nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 20px; background: #162032; justify-content: center; }
+  .btn-sm { background: #334155; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.2s; }
+  .btn-sm:hover { background: #475569; }
+
+  /* Screens */
+  .screen { display: none; padding: 20px; max-width: 900px; margin: 0 auto; }
+  .screen.active { display: block; }
+
+  /* Lobby */
+  .hero-banner { background: linear-gradient(135deg, #065f46, #0f172a); border: 1px solid #10b981; border-radius: 12px; padding: 30px 20px; text-align: center; margin-bottom: 20px; }
+  .hero-banner h1 { font-size: 32px; letter-spacing: 2px; color: #34d399; }
+  .hero-banner p { color: #a7f3d0; margin-bottom: 20px; font-weight: 600; }
+  .btn-play { background: #ef4444; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); transition: 0.2s; }
+  .btn-play:hover { background: #dc2626; transform: scale(1.03); }
+  .controls-hint { margin-top: 15px; font-size: 12px; color: #cbd5e1; }
+
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+  .menu-card { background: var(--bg-card); border: 1px solid #334155; padding: 18px 10px; border-radius: 10px; text-align: center; cursor: pointer; font-weight: bold; transition: 0.2s; }
+  .menu-card:hover { border-color: #38bdf8; transform: translateY(-2px); }
+
+  /* Pack Opening */
+  .back-btn { background: #475569; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; margin-bottom: 15px; font-weight: bold; }
+  .packs-container { display: flex; gap: 20px; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
+  .pack-box { background: var(--bg-card); border: 2px solid #475569; border-radius: 12px; padding: 20px; width: 220px; text-align: center; cursor: pointer; transition: 0.2s; }
+  .pack-box.gold { border-color: var(--gold); background: linear-gradient(180deg, #1e293b, #451a03); }
+  .pack-box:hover { transform: scale(1.05); }
+  .season-info { font-size: 12px; color: #94a3b8; text-align: center; margin-bottom: 15px; line-height: 1.6; }
+
+  /* Cards */
+  .cards-area { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin-top: 20px; }
+  .player-card { width: 130px; height: 180px; border-radius: 10px; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; cursor: pointer; position: relative; transition: transform 0.3s; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border: 2px solid #fff; }
+  .player-card.hidden { background: linear-gradient(45deg, #1e293b, #334155) !important; border-color: #64748b !important; justify-content: center; align-items: center; }
+  .player-card.hidden * { display: none; }
+  .player-card.hidden::after { content: "⚽ MINI FC"; font-weight: bold; color: #94a3b8; }
+  
+  /* Card Seasons Colors */
+  .season-VNT { background: linear-gradient(135deg, #dc2626, #7f1d1d); border-color: #fca5a5; }
+  .season-LIVE { background: linear-gradient(135deg, #eab308, #854d0e); border-color: #fef08a; }
+  .season-UCL { background: linear-gradient(135deg, #2563eb, #1e3a8a); border-color: #93c5fd; }
+  .season-WC { background: linear-gradient(135deg, #9f1239, #4c0519); border-color: #fda4af; }
+  .season-TOTY { background: linear-gradient(135deg, #1e3a8a, #090d16); border-color: #fde047; color: #fef08a; }
+  .season-ICON { background: linear-gradient(135deg, #fef3c7, #d97706); border-color: #fffbeb; color: #451a03; }
+  .season-ICON_TM { background: linear-gradient(135deg, #18181b, #ca8a04); border-color: #facc15; color: #fef08a; }
+
+  .card-top { display: flex; justify-content: space-between; font-weight: 900; font-size: 16px; }
+  .card-pos { font-size: 11px; opacity: 0.9; }
+  .card-name { text-align: center; font-weight: bold; font-size: 13px; background: rgba(0,0,0,0.4); padding: 4px; border-radius: 4px; color: #fff; }
+
+  /* Squad Management */
+  .pitch { background: #15803d; border: 3px solid #fff; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 25px; margin-bottom: 20px; position: relative; }
+  .pitch-row { display: flex; justify-content: space-around; }
+  .slot { width: 95px; height: 110px; background: rgba(0,0,0,0.3); border: 2px dashed #bbf7d0; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; text-align: center; padding: 5px; font-size: 12px; }
+  .slot.selected { border-color: #facc15; background: rgba(250, 204, 21, 0.2); transform: scale(1.05); }
+  .bench-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .bench-item { background: var(--bg-card); border: 1px solid #475569; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .bench-item:hover { border-color: #38bdf8; }
+
+  /* Match Screen */
+  #match-canvas { background: #166534; border: 3px solid #fff; border-radius: 8px; display: block; margin: 0 auto; max-width: 100%; }
+  .scoreboard { display: flex; justify-content: center; gap: 30px; font-size: 22px; font-weight: bold; margin-bottom: 10px; }
+  .touch-controls { display: flex; justify-content: center; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+  .touch-btn { background: #334155; color: white; border: 2px solid #64748b; padding: 12px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+  .touch-btn:active { background: #10b981; }
+
+  /* Modal */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; z-index: 100; }
+  .modal-content { background: var(--bg-card); padding: 25px; border-radius: 12px; width: 90%; max-width: 400px; text-align: center; border: 1px solid #475569; }
+  .modal input { width: 100%; padding: 10px; margin: 15px 0; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; text-align: center; font-weight: bold; }
+</style>
+</head>
+<body>
+
+  <div class="ticker">Chào mừng đến Mini FC! Nhập Gift Code <u>FCVN2026</u> để nhận quà</div>
+
+  <header>
+    <div class="logo">⚽ FC Việt Nam</div>
+    <div class="currency">
+      <span class="gp-text">GP: <b id="gp-display">3000</b></span>
+      <span class="fc-text">FC: <b id="fc-display">100</b></span>
+    </div>
+  </header>
+
+  <div class="top-nav">
+    <button class="btn-sm" onclick="dailyCheckIn()">📅 ĐIỂM DANH</button>
+    <button class="btn-sm" onclick="alert('Mùa giải 2026 đang diễn ra! Hạng hiện tại: Nghiệp Dư')">🏆 MÙA GIẢI</button>
+    <button class="btn-sm" onclick="alert('Top 1: FC Việt Nam - 1200 điểm')">📊 XẾP HẠNG</button>
+    <button class="btn-sm" onclick="alert('Âm thanh: Bật | Đồ họa: Cao')">⚙ CÀI ĐẶT</button>
+    <button class="btn-sm" onclick="alert('Tin tức: Ra mắt mùa thẻ ICON TM và TOTY 2026!')">📰 TIN TỨC</button>
+    <button class="btn-sm" onclick="openGiftModal()">🎁 GIFT CODE</button>
+  </div>
+
+  <!-- 1. SẢNH CHÍNH -->
+  <div id="screen-lobby" class="screen active">
+    <div class="hero-banner">
+      <h1>MINI FC</h1>
+      <p>VIỆT NAM · MÙA 2026</p>
+      <button class="btn-play" onclick="startMatch()">⚔ ĐÁ GIAO HỮU (VS AI)</button>
+      <div class="controls-hint">←↑↓→ di chuyển · S chuyền · W chọc khe · D sút/tắc · E chạy nhanh</div>
+    </div>
+
+    <div class="menu-grid">
+      <div class="menu-card" onclick="switchScreen('screen-squad')">📋 Quản lý CT</div>
+      <div class="menu-card" onclick="switchScreen('screen-packs')">🃏 Mở gói thẻ</div>
+      <div class="menu-card" onclick="claimQuest()">🎯 Nhiệm vụ</div>
+      <div class="menu-card" onclick="alert('Thị trường chuyển nhượng đang bảo trì!')">🤝 TTCN</div>
+      <div class="menu-card" onclick="alert('Bạn đang có ' + myPlayers.length + ' cầu thủ trong CLB.')">🎒 Vật phẩm</div>
+      <div class="menu-card" onclick="switchScreen('screen-packs')">🛒 Shop CLB</div>
+    </div>
+  </div>
+
+  <!-- 2. MỞ GÓI THẺ -->
+  <div id="screen-packs" class="screen">
+    <button class="back-btn" onclick="switchScreen('screen-lobby')">← Sảnh</button>
+    <h2 style="text-align:center;">Mở gói thẻ</h2>
+    
+    <div class="packs-container">
+      <div class="pack-box" onclick="buyPack('normal')">
+        <h3>Gói Thường</h3>
+        <p style="margin: 10px 0; color:#cbd5e1;">3 thẻ</p>
+        <b class="gp-text">500 GP</b>
+      </div>
+      <div class="pack-box gold" onclick="buyPack('gold')">
+        <h3 style="color:#facc15;">Gói Vàng</h3>
+        <p style="margin: 10px 0; color:#fef08a;">5 thẻ</p>
+        <b class="gp-text">2.000 GP</b>
+      </div>
+    </div>
+
+    <div class="season-info">
+      Chạm vào thẻ để lật.<br>
+Hãy thận trọng khi sử dụng mã.
+Mùa thẻ: VNT (đỏ) · LIVE (vàng) · UCL (xanh) · WC (đỏ đô) · TOTY (xanh đen, +6) · ICON (kem) · ICON TM (đen vàng, +3).
+
+Gói Vàng có tỉ lệ ra UCL/WC/TOTY/ICON cao hơn.
+Lật tất cả
+← Sảnh
+Chạm vào một vị trí trên sân, rồi chạm cầu thủ dự bị để thay
+Dự bị (Kho cầu thủ)
+✕ Thoát trận
+
+FC VN: 0
+-
+AI BOT: 0
+
+
+
+CHẠY (E)
+CHỌC (W)
+CHUYỀN (S)
+SÚT (D)
+
+🎁 Nhập Gift Code
+
+
+Nhận quà
+Đóng
+
+
+// --- DỮ LIỆU GAME ---
+let gp = 3000;
+let fc = 100;
+let checkedIn = false;
+let usedCodes = [];
+const PLAYER_DB = [
+{ name: "Nguyễn Quang Hải", pos: "CAM", season: "VNT", ovr: 86 },
+{ name: "Nguyễn Tiến Linh", pos: "ST", season: "VNT", ovr: 85 },
+{ name: "Đoàn Văn Hậu", pos: "LB", season: "VNT", ovr: 84 },
+{ name: "Đặng Văn Lâm", pos: "GK", season: "VNT", ovr: 85 },
+{ name: "Son Heung-min", pos: "LW", season: "LIVE", ovr: 89 },
+{ name: "Jude Bellingham", pos: "CM", season: "UCL", ovr: 92 },
+{ name: "Kylian Mbappé", pos: "ST", season: "WC", ovr: 94 },
+{ name: "Erling Haaland", pos: "ST", season: "TOTY", ovr: 98 },
+{ name: "Kevin De Bruyne", pos: "CM", season: "TOTY", ovr: 97 },
+{ name: "Zinedine Zidane", pos: "CAM", season: "ICON", ovr: 96 },
+{ name: "Ronaldo Nazário", pos: "ST", season: "ICON_TM", ovr: 99 },
+{ name: "Paolo Maldini", pos: "CB", season: "ICON", ovr: 95 },
+{ name: "Thibaut Courtois", pos: "GK", season: "UCL", ovr: 91 }
+];
+// Đội hình ra sân 5 người (Mini FC)
+let startingXI = [
+{ slotName: "ST", player: { name: "Nguyễn Tiến Linh", pos: "ST", season: "VNT", ovr: 85 } },
+{ slotName: "CM", player: { name: "Nguyễn Quang Hải", pos: "CAM", season: "VNT", ovr: 86 } },
+{ slotName: "LB", player: { name: "Đoàn Văn Hậu", pos: "LB", season: "VNT", ovr: 84 } },
+{ slotName: "CB", player: { name: "Quế Ngọc Hải", pos: "CB", season: "VNT", ovr: 84 } },
+{ slotName: "GK", player: { name: "Đặng Văn Lâm", pos: "GK", season: "VNT", ovr: 85 } }
+];
+let myPlayers = [
+{ name: "Nguyễn Văn Toàn", pos: "RW", season: "VNT", ovr: 83 },
+{ name: "Đỗ Hùng Dũng", pos: "CM", season: "VNT", ovr: 84 }
+];
+let selectedSlotIndex = null;
+// --- CẬP NHẬT UI ---
+function updateCurrency() {
+document.getElementById('gp-display').innerText = gp.toLocaleString();
+document.getElementById('fc-display').innerText = fc.toLocaleString();
+}
+function switchScreen(screenId) {
+document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+document.getElementById(screenId).classList.add('active');
+if (screenId === 'screen-squad') renderSquad();
+}
+// --- CHỨC NĂNG SẢNH ---
+function dailyCheckIn() {
+if (checkedIn) return alert("Bạn đã điểm danh hôm nay rồi!");
+checkedIn = true;
+gp += 1000;
+updateCurrency();
+alert("Điểm danh thành công! Nhận +1.000 GP.");
+}
+function claimQuest() {
+gp += 500;
+updateCurrency();
+alert("Hoàn thành nhiệm vụ đăng nhập! Nhận +500 GP.");
+}
+function openGiftModal() { document.getElementById('gift-modal').style.display = 'flex'; }
+function closeGiftModal() { document.getElementById('gift-modal').style.display = 'none'; }
+function redeemGift() {
+const code = document.getElementById('gift-input').value.trim().toUpperCase();
+if (!code) return;
+if (usedCodes.includes(code)) return alert("Mã này đã được sử dụng!");
+if (code === "FCVN2026") {
+usedCodes.push(code);
+gp += 5000;
+fc += 200;
+updateCurrency();
+closeGiftModal();
+alert("🎉 Nhập mã FCVN2026 thành công! Nhận +5.000 GP và +200 FC.");
+} else {
+alert("Mã Gift Code không hợp lệ!");
+}
+}
+// --- MỞ GÓI THẺ ---
+function buyPack(type) {
+const cost = type === 'normal' ? 500 : 2000;
+const count = type === 'normal' ? 3 : 5;
+if (gp < cost) return alert("Không đủ GP! Hãy nhập Gift Code FCVN2026 hoặc điểm danh.");
+gp -= cost;
+updateCurrency();
+const container = document.getElementById('pack-results');
+container.innerHTML = '';
+document.getElementById('btn-flip-all').style.display = 'inline-block';
+for (let i = 0; i < count; i++) {
+const p = rollPlayer(type);
+myPlayers.push(p);
+const card = document.createElement('div');
+card.className = player-card season-${p.season} hidden;
+card.innerHTML = <div class="card-top"> <span>${p.ovr}</span> <span class="card-pos">${p.pos}</span> </div> <div style="text-align:center; font-size:11px; font-weight:bold;">${p.season.replace('_', ' ')}</div> <div class="card-name">${p.name}</div>;
+card.onclick = () => card.classList.remove('hidden');
+container.appendChild(card);
+}
+}
+function rollPlayer(packType) {
+const highTier = PLAYER_DB.filter(p => ['UCL','WC','TOTY','ICON','ICON_TM'].includes(p.season));
+const lowTier = PLAYER_DB.filter(p => ['VNT','LIVE'].includes(p.season));
+const chance = packType === 'gold' ? 0.65 : 0.20;
+const pool = Math.random() < chance ? highTier : lowTier;
+return { ...pool[Math.floor(Math.random() * pool.length)] };
+}
+function flipAllCards() {
+document.querySelectorAll('.player-card.hidden').forEach(c => c.classList.remove('hidden'));
+}
+// --- QUẢN LÝ ĐỘI HÌNH ---
+function renderSquad() {
+const pitch = document.getElementById('pitch-container');
+pitch.innerHTML = '';
+// Chia hàng: Tiền đạo (0), Tiền vệ (1), Hậu vệ (2,3), Thủ môn (4)
+const rows = [[0], [1], [2, 3], [4]];
+rows.forEach(rowIndices => {
+const rowDiv = document.createElement('div');
+rowDiv.className = 'pitch-row';
+rowIndices.forEach(idx => {
+const item = startingXI[idx];
+const slot = document.createElement('div');
+slot.className = 'slot' + (selectedSlotIndex === idx ? ' selected' : '');
+slot.innerHTML = <b style="color:#facc15;">${item.slotName} (${item.player.ovr})</b> <span style="margin:4px 0; font-weight:bold;">${item.player.name}</span> <small style="color:#bbf7d0;">[${item.player.season}]</small>;
+slot.onclick = () => {
+selectedSlotIndex = idx;
+renderSquad();
+};
+rowDiv.appendChild(slot);
+});
+pitch.appendChild(rowDiv);
+});
+const bench = document.getElementById('bench-container');
+bench.innerHTML = '';
+myPlayers.forEach((p, bIdx) => {
+const btn = document.createElement('div');
+btn.className = 'bench-item';
+btn.innerHTML = <b>${p.ovr}</b> ${p.name} <small>(${p.pos} - ${p.season})</small>;
+btn.onclick = () => {
+if (selectedSlotIndex === null) return alert("Hãy chạm vào một vị trí trên sân trước!");
+const oldPlayer = startingXI[selectedSlotIndex].player;
+startingXI[selectedSlotIndex].player = p;
+myPlayers[bIdx] = oldPlayer;
+selectedSlotIndex = null;
+renderSquad();
+};
+bench.appendChild(btn);
+});
+}
+// --- MINI GAME ĐÁ BÓNG (VS AI) ---
+const canvas = document.getElementById('match-canvas');
+const ctx = canvas.getContext('2d');
+let matchInterval = null;
+let keys = {};
+let scoreP = 0, scoreAI = 0;
+let player = { x: 150, y: 210, r: 14, speed: 3.2 };
+let ai = { x: 550, y: 210, r: 14, speed: 2.3 };
+let ball = { x: 350, y: 210, vx: 0, vy: 0, r: 8 };
+window.addEventListener('keydown', e => {
+keys[e.code] = true;
+if (e.code === 'KeyS') actionPass(true);
+if (e.code === 'KeyW') actionPass(false);
+if (e.code === 'KeyD') actionShoot();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+function startMatch() {
+switchScreen('screen-match');
+scoreP = 0; scoreAI = 0;
+updateScore();
+resetPositions();
+if (matchInterval) clearInterval(matchInterval);
+matchInterval = setInterval(updateMatch, 1000 / 60);
+}
+function exitMatch() {
+clearInterval(matchInterval);
+switchScreen('screen-lobby');
+}
+function resetPositions() {
+player.x = 180; player.y = 210;
+ai.x = 520; ai.y = 210;
+ball.x = 350; ball.y = 210; ball.vx = 0; ball.vy = 0;
+}
+function updateScore() {
+document.getElementById('score-player').innerText = scoreP;
+document.getElementById('score-ai').innerText = scoreAI;
+}
+function actionPass(shortPass) {
+if (Math.hypot(player.x - ball.x, player.y - ball.y) < 35) {
+ball.vx = shortPass ? 6 : 9;
+ball.vy = (Math.random() - 0.5) * 3;
+}
+}
+function actionShoot() {
+if (Math.hypot(player.x - ball.x, player.y - ball.y) < 38) {
+const angle = Math.atan2(210 - ball.y, 700 - ball.x);
+ball.vx = Math.cos(angle) * 11;
+ball.vy = Math.sin(angle) * 11;
+}
+}
+function updateMatch() {
+const spd = keys['KeyE'] ? player.speed * 1.5 : player.speed;
+if (keys['ArrowUp']) player.y -= spd;
+if (keys['ArrowDown']) player.y += spd;
+if (keys['ArrowLeft']) player.x -= spd;
+if (keys['ArrowRight']) player.x += spd;
+// Giới hạn sân
+player.x = Math.max(15, Math.min(685, player.x));
+player.y = Math.max(15, Math.min(405, player.y));
+// AI di chuyển theo bóng
+const aiAngle = Math.atan2(ball.y - ai.y, ball.x - ai.x);
+ai.x += Math.cos(aiAngle) * ai.speed;
+ai.y += Math.sin(aiAngle) * ai.speed;
+// Rê bóng
+if (Math.hypot(player.x - ball.x, player.y - ball.y) < player.r + ball.r) {
+ball.x = player.x + 15;
+ball.y = player.y;
+}
+if (Math.hypot(ai.x - ball.x, ai.y - ball.y) < ai.r + ball.r) {
+const shootGoal = Math.atan2(210 - ai.y, 0 - ai.x);
+ball.vx = Math.cos(shootGoal) * 7;
+ball.vy = Math.sin(shootGoal) * 7;
+}
+// Vật lý bóng
+ball.x += ball.vx;
+ball.y += ball.vy;
+ball.vx *= 0.96;
+ball.vy *= 0.96;
+if (ball.y < 10 || ball.y > 410) ball.vy *= -1;
+// Ghi bàn (Khung thành Y từ 150 đến 270)
+if (ball.x >= 692 && ball.y > 150 && ball.y < 270) {
+scoreP++;
+gp += 200;
+updateCurrency();
+updateScore();
+alert("⚽ VÀOOO! Bạn nhận thưởng +200 GP!");
+resetPositions();
+} else if (ball.x <= 8 && ball.y > 150 && ball.y < 270) {
+scoreAI++;
+updateScore();
+alert("AI đã ghi bàn!");
+resetPositions();
+} else if (ball.x < 10 || ball.x > 690) {
+ball.vx *= -1;
+}
+drawMatch();
+}
+function drawMatch() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+// Vạch sân
+ctx.strokeStyle = "rgba(255,255,255,0.6)";
+ctx.lineWidth = 2;
+ctx.strokeRect(10, 10, 680, 400);
+ctx.beginPath(); ctx.moveTo(350, 10); ctx.lineTo(350, 410); ctx.stroke();
+ctx.beginPath(); ctx.arc(350, 210, 50, 0, Math.PI * 2); ctx.stroke();
+// 2 Khung thành
+ctx.fillStyle = "#fff";
+ctx.fillRect(0, 150, 10, 120);
+ctx.fillRect(690, 150, 10, 120);
+// Cầu thủ người chơi (Xanh)
+ctx.fillStyle = "#38bdf8";
+ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "#fff"; ctx.font = "10px Arial"; ctx.fillText("BẠN", player.x - 10, player.y - 18);
+// Cầu thủ AI (Đỏ)
+ctx.fillStyle = "#ef4444";
+ctx.beginPath(); ctx.arc(ai.x, ai.y, ai.r, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "#fff"; ctx.fillText("AI", ai.x - 5, ai.y - 18);
+// Bóng
+ctx.fillStyle = "#facc15";
+ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+}
+
+
+
